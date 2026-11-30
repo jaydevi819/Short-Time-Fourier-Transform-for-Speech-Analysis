@@ -1,0 +1,93 @@
+# Short-Time Fourier Transform for Speech Analysis
+
+A MATLAB implementation of the Short-Time Fourier Transform (STFT) that turns a speech recording into a spectrogram. Built for the Digital Signal Processing course (2EC402CC26), Department of Electronics and Communication Engineering, Institute of Technology, Nirma University.
+
+**Author:** Jaydevi Jadeja
+
+## Files in this repository
+
+| File | What it contains |
+|------|------------------|
+| `original_signal.png` | The raw speech waveform (amplitude vs. time) |
+| `stft.png` | The STFT spectrogram using a 20 ms window |
+| `stft_window_sizes.png` | STFT with 10 ms, 20 ms and 40 ms windows side by side |
+| `algorithm.m` | The MATLAB code that implements the algorithm below |
+
+---
+
+## The idea
+
+A waveform shows how loud speech is over time, but it hides which frequencies are present. A normal Fourier Transform shows the frequencies, but for the whole recording at once, so you lose track of when each sound happened.
+
+The STFT gives both. It cuts the audio into short overlapping pieces, finds the frequencies in each piece, and lines the results up side by side. The result is a spectrogram: time on the horizontal axis, frequency on the vertical axis, and loudness shown as colour.
+
+---
+
+## 1. Original signal
+
+![Original signal](original_signal.png)
+
+The tall spikes are speech and the flat parts are silence. This view shows rhythm and volume, but you cannot tell which frequencies are in the sound. That is why we need a frequency transform.
+
+## 2. STFT (20 ms window)
+
+![STFT](stft.png)
+
+Most of the energy sits at the lower frequencies. The horizontal bands are vocal tract resonances (formants) that shift as vowels change. The vertical streaks are short noisy bursts from consonants.
+
+## 3. STFT with different window sizes
+
+![STFT with different window sizes](stft_window_sizes.png)
+
+| Window | Time detail | Frequency detail | What you see |
+|--------|-------------|------------------|--------------|
+| 10 ms (short) | Sharp | Blurry | Crisp consonant bursts, thick formant bands |
+| 20 ms (medium) | Good | Good | A balanced view, the practical choice for speech |
+| 40 ms (long) | Smeared | Sharp | Thin clear formants, but word starts smear in time |
+
+You cannot have perfect resolution in both time and frequency at the same time. A short window gives good timing but blurry frequencies, and a long window gives sharp frequencies but blurry timing. This is the time-frequency uncertainty (Gabor limit), and choosing a window size is always a compromise.
+
+## 4. Algorithm
+
+```
+Start
+  -> Read the audio file and convert to mono
+  -> Set parameters: frame = 20 ms, hop = 10 ms (50% overlap), FFT size = 1024
+  -> Create a Hamming window and an empty result matrix
+  -> For every frame:
+        take the next 20 ms of audio
+        multiply it by the Hamming window
+        compute the FFT
+        keep the magnitude of the positive frequencies
+  -> Convert the magnitudes to decibels: 20 * log10(magnitude)
+  -> Plot the matrix as a spectrogram
+End
+```
+
+Why each step is there:
+
+- **Mono conversion**: frequency analysis does not need two channels, so left and right are averaged.
+- **20 ms frames**: the shape of the vocal tract stays roughly constant over about 20 ms, so each frame is a "still picture" of the sound.
+- **50% overlap**: each frame starts halfway through the previous one, so nothing is lost at the frame edges.
+- **Hamming window**: cutting out a frame creates sharp edges, which the FFT misreads as fake high frequencies (spectral leakage). The window smoothly fades the edges to zero.
+- **FFT**: a fast way to compute the Discrete Fourier Transform, which converts each frame from time to frequency.
+- **Positive half only**: for real signals the second half of the FFT just mirrors the first, so it is dropped.
+- **Decibels**: a logarithmic scale that matches how we perceive loudness, and makes both loud and quiet parts visible.
+
+---
+
+## Run it yourself
+
+1. Put a speech file named `dsp_speech.wav` in the same folder as `algorithm.m`.
+2. Open MATLAB and run `algorithm.m`.
+3. The script produces the waveform, the 20 ms spectrogram and the three-window comparison.
+
+## Applications of STFT
+
+Speech recognition, noise removal, speaker identification, audio classification and audio compression (MP3).
+
+## References
+
+1. S. K. Mitra, *Digital Signal Processing: A Computer-Based Approach*, 4th ed., McGraw-Hill, 2011.
+2. Y. Feng and X. Sun, *Analysis and processing speech signal based on MATLAB*, IEEE, 2020.
+3. MathWorks, *Spectrogram and Short-Time Fourier Transform*, MATLAB Documentation.
